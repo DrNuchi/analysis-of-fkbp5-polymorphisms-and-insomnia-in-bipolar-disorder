@@ -1,0 +1,847 @@
+FKBP5_insomnia
+
+Descriptive Statistics
+
+# Load necessary libraries
+library(dplyr)
+
+# Load the dataset
+file_path <- "path_to_your_file.xlsx"  # Replace with your file path
+library(readxl)
+data <- read_excel(file_path, sheet = "database")
+
+# Convert categorical variables to factors
+data <- data %>%
+  mutate(
+    `Stress factor` = as.factor(`Stress factor`),
+    Sex = as.factor(Sex),
+    `BP type` = as.factor(`BP type`),
+    Insomnia = as.factor(Insomnia)
+  )
+
+# 1. Summary statistics for numeric variables
+numeric_summary <- data %>%
+  summarise_if(is.numeric, list(mean = mean, sd = sd, min = min, max = max), na.rm = TRUE)
+print(numeric_summary)
+
+# 2. Frequency table for categorical variables
+cat_vars <- c("Stress factor", "Sex", "BP type", "Insomnia")
+freq_tables <- lapply(cat_vars, function(var) {
+  table <- table(data[[var]])
+  prop <- prop.table(table)
+  data.frame(Count = table, Proportion = round(prop, 2))
+})
+names(freq_tables) <- cat_vars
+print(freq_tables)
+
+
+# 3. Crosstabulations using base R
+crosstab <- table(data$`Stress factor`, data$Sex)
+print(crosstab)
+crosstab_prop <- prop.table(crosstab, 1)  # Row-wise proportions
+print(round(crosstab_prop, 2))
+
+# 4. Exporting the results
+write.csv(numeric_summary, "numeric_summary.csv")
+lapply(names(freq_tables), function(var) {
+  write.csv(freq_tables[[var]], paste0(var, "_frequency_table.csv"))
+})
+
+R Code for Descriptive Statistics on FKBP5 Columns
+
+# Load necessary libraries
+library(dplyr)
+library(readxl)
+
+# Load the dataset
+file_path <- "path_to_your_file.xlsx"  # Replace with your file path
+data <- read_excel(file_path, sheet = "database")
+
+# Select only FKBP5 columns
+fkbp5_columns <- data %>% select(starts_with("FKBP5"))
+
+# Check if FKBP5 columns are all categorical and convert them to factors
+fkbp5_columns <- fkbp5_columns %>% mutate(across(everything(), as.factor))
+
+# 1. Summary Statistics: Frequency tables for all FKBP5 columns
+fkbp5_summary <- lapply(fkbp5_columns, function(col) {
+  table <- table(col)  # Frequency table
+  prop <- prop.table(table)  # Proportions
+  data.frame(Category = names(table), Count = as.vector(table), Proportion = round(prop, 2))
+})
+
+# Print summaries
+names(fkbp5_summary) <- colnames(fkbp5_columns)
+print(fkbp5_summary)
+
+# 2. Export each FKBP5 frequency table to a CSV file
+lapply(names(fkbp5_summary), function(var) {
+  write.csv(fkbp5_summary[[var]], paste0(var, "_frequency_table.csv"), row.names = FALSE)
+})
+
+# Optional: Visualize FKBP5 columns using bar plots
+library(ggplot2)
+
+for (col in colnames(fkbp5_columns)) {
+  p <- ggplot(data, aes_string(x = col, fill = col)) +
+    geom_bar() +
+    labs(title = paste("Bar Plot of", col), x = col, y = "Count") +
+    theme_minimal()
+  print(p)
+}
+
+Average age of onset
+# Load necessary library
+library(dplyr)
+
+# Ensure that the Age of Onset column is numeric
+data <- data %>%
+  mutate(`Age of onset` = as.numeric(`Age of onset`))
+
+# Calculate descriptive statistics for Age of Onset
+age_stats <- data %>%
+  summarise(
+    Mean = mean(`Age of onset`, na.rm = TRUE),
+    SD = sd(`Age of onset`, na.rm = TRUE),
+    Min = min(`Age of onset`, na.rm = TRUE),
+    Max = max(`Age of onset`, na.rm = TRUE)
+  )
+
+# Print the result
+print(age_stats)
+
+
+Dodge Bar Plot
+
+# Load necessary libraries
+library(ggplot2)
+
+# Create a data frame with the given information
+data <- data.frame(
+  Stressor = rep(c("Stressor Present", "Stressor Absent"), each = 2),
+  BP.type = c("BP Type 1", "BP Type 2", "BP Type 1", "BP Type 2"),
+  Percentage = c(74, 26, 77, 23)  # Percentages
+)
+
+ggplot(data, aes(x = Stressor, y = Percentage, fill = BP.type)) +
+  geom_bar(stat = "identity", position = position_dodge(width = 0.8), alpha = 0.9) +
+  scale_fill_manual(values = c("BP Type 1" = "turquoise", "BP Type 2" = "deeppink")) +
+  geom_text(
+    aes(label = paste0(Percentage, "%")),
+    position = position_dodge(width = 0.8),
+    vjust = -0.5, size = 4
+  ) +
+  labs(
+    title = "Percentage Distribution of BP Types by Stressor Condition",
+    x = "Stressor Condition",
+    y = "Percentage (%)",
+    fill = "BP Type"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 16, face = "bold"),
+    axis.title.x = element_text(size = 14, margin = margin(t = 10)),
+    axis.title.y = element_text(size = 14, margin = margin(r = 10)),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 14),
+    legend.text = element_text(size = 12),
+    panel.grid.major.x = element_blank()
+  ) +
+  coord_cartesian(ylim = c(0, 100), clip = "off")  # Extend y-axis limits and ensure text is not clipped
+
+
+R Code for HWE Using Observed and Expected Values
+
+# Load necessary library
+library(readxl)
+
+# Load the Excel file
+file_path <- "~/Desktop/PUMS/psychiatric genetics/stat stress/Obs vs Exp.xlsx"  
+
+data <- read_excel("~/Desktop/PUMS/psychiatric genetics/stat stress/Obs vs Exp.xlsx)
+
+# Extract observed and expected values
+observed <- as.matrix(data[2:9, 2:8])  # Rows 2-9, Columns 2-8
+expected <- as.matrix(data[11:18, 2:8])  # Rows 11-18, Columns 2-8
+
+# Ensure the data is numeric
+observed <- apply(observed, 2, as.numeric)
+expected <- apply(expected, 2, as.numeric)
+
+# Perform chi-square test for HWE
+chi_square <- sum((observed - expected)^2 / expected, na.rm = TRUE)
+
+# Degrees of freedom
+df <- length(observed) - 1
+
+# Calculate p-value
+p_value <- pchisq(chi_square, df = df, lower.tail = FALSE)
+
+# Print results
+cat("Chi-Square Statistic:", chi_square, "\n")
+
+cat("Degrees of Freedom:", df, "\n")
+
+cat("P-Value:", p_value, "\n")
+
+# Interpret the result
+if (p_value > 0.05) {
+  cat("The genotypes are in Hardy-Weinberg Equilibrium (HWE).\n")
+} else {
+  cat("The genotypes are NOT in Hardy-Weinberg Equilibrium (HWE).\n")
+}
+
+R code for Pearson Chi-Square test
+
+Insomnia with stressor present
+
+# Recode Insomnia from 1/2 to 0/1 and save it as a new column
+fkbp5_ins_anx$Insomnia_01 <- ifelse(fkbp5_ins_anx$Insomnia == 1, 0,
+                              ifelse(fkbp5_ins_anx$Insomnia == 2, 1, NA))
+
+# Subset only the rows with Stress factor = 1
+stress_data <- subset(fkbp5_ins_anx, `Stress factor` == 1)
+
+# List your genotype column names
+genotype_cols <- c("FKBP5 rs1360780", "FKBP5 rs755658", "FKBP5 rs9470080", "FKBP5 rs4713916", "FKBP5 rs7748266", "FKBP5 rs9296158", "FKBP5 rs9394309", "FKBP5 rs3800373")
+
+# Loop over each genotype column and perform chi-square test with Insomnia
+for (genotype in genotype_cols) {
+  cat("\n--- Testing association between", genotype, "and Insomnia ---\n")
+  
+  # Create contingency table
+  tbl <- table(stress_data[[genotype]], stress_data$Insomnia)
+  
+  # Check if table is suitable for chi-squared test
+  if (all(dim(tbl) > 1)) {
+    print(chisq.test(tbl))
+  } else {
+    cat("Skipping", genotype, "- not enough variability for chi-square test.\n")
+  }
+}
+
+RESULT
+--- Testing association between FKBP5 rs1360780 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.0063, df = 2, p-value = 0.6046
+
+
+--- Testing association between FKBP5 rs755658 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 7.1657, df = 2, p-value = 0.0278
+
+
+--- Testing association between FKBP5 rs9470080 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.6026, df = 2, p-value = 0.4487
+
+
+--- Testing association between FKBP5 rs4713916 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.88112, df = 2, p-value = 0.6437
+
+
+--- Testing association between FKBP5 rs7748266 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.72973, df = 2, p-value = 0.6943
+
+
+--- Testing association between FKBP5 rs9296158 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.11945, df = 2, p-value = 0.942
+
+
+--- Testing association between FKBP5 rs9394309 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.3582, df = 2, p-value = 0.5071
+
+
+--- Testing association between FKBP5 rs3800373 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.79313, df = 2, p-value = 0.6726
+
+Insomnia with stressor absent
+
+fkbp5_ins_anx$Insomnia_01 <- ifelse(fkbp5_ins_anx$Insomnia == 1, 0,
+                              ifelse(fkbp5_ins_anx$Insomnia == 2, 1, NA))
+
+stress_data <- subset(fkbp5_ins_anx, `Stress factor` == 0)
+
+genotype_cols <- c("FKBP5 rs1360780", "FKBP5 rs755658", "FKBP5 rs9470080", "FKBP5 rs4713916", "FKBP5 rs7748266", "FKBP5 rs9296158", "FKBP5 rs9394309", "FKBP5 rs3800373")
+
+for (genotype in genotype_cols) {
+  cat("\n--- Testing association between", genotype, "and Insomnia ---\n")
+  
+  tbl <- table(stress_data[[genotype]], stress_data$Insomnia)
+  
+  if (all(dim(tbl) > 1)) {
+    print(chisq.test(tbl))
+  } else {
+    cat("Skipping", genotype, "- not enough variability for chi-square test.\n")
+  }
+}
+
+--- Testing association between FKBP5 rs1360780 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.3613, df = 2, p-value = 0.5063
+
+
+--- Testing association between FKBP5 rs755658 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.68428, df = 2, p-value = 0.7102
+
+
+--- Testing association between FKBP5 rs9470080 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.2833, df = 2, p-value = 0.5264
+
+
+--- Testing association between FKBP5 rs4713916 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 3.0356, df = 2, p-value = 0.2192
+
+
+--- Testing association between FKBP5 rs7748266 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 2.9031, df = 2, p-value = 0.2342
+
+
+--- Testing association between FKBP5 rs9296158 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.8745, df = 2, p-value = 0.3917
+
+
+--- Testing association between FKBP5 rs9394309 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 3.7733, df = 2, p-value = 0.1516
+
+
+--- Testing association between FKBP5 rs3800373 and Insomnia ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.4226, df = 2, p-value = 0.491
+
+Sex for stressor present
+
+stress_data <- subset(fkbp5_ins_anx, `Stress factor` == 1)
+genotype_cols <- c("FKBP5 rs1360780", "FKBP5 rs755658", "FKBP5 rs9470080", "FKBP5 rs4713916", "FKBP5 rs7748266", "FKBP5 rs9296158", "FKBP5 rs9394309", "FKBP5 rs3800373")
+for (genotype in genotype_cols) {
+ cat("\n--- Testing association between", genotype, "and Sex ---\n")
+   
+tbl <- table(stress_data[[genotype]], stress_data$Sex)
+if (all(dim(tbl) > 1)) {
+    print(chisq.test(tbl))
+  } else {
+    cat("Skipping", genotype, "- not enough variability for chi-square test.\n")
+  }
+}
+
+--- Testing association between FKBP5 rs1360780 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.1653, df = 2, p-value = 0.5584
+
+
+--- Testing association between FKBP5 rs755658 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.0481, df = 2, p-value = 0.5921
+
+
+--- Testing association between FKBP5 rs9470080 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.18151, df = 2, p-value = 0.9132
+
+
+--- Testing association between FKBP5 rs4713916 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.51379, df = 2, p-value = 0.7734
+
+
+--- Testing association between FKBP5 rs7748266 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 3.5932, df = 2, p-value = 0.1659
+
+
+--- Testing association between FKBP5 rs9296158 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.84403, df = 2, p-value = 0.6557
+
+
+--- Testing association between FKBP5 rs9394309 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.65242, df = 2, p-value = 0.7217
+
+
+--- Testing association between FKBP5 rs3800373 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.051928, df = 2, p-value = 0.9744
+
+Sex for stressor absent
+
+stress_data <- subset(fkbp5_ins_anx, `Stress factor` == 0)
+genotype_cols <- c("FKBP5 rs1360780", "FKBP5 rs755658", "FKBP5 rs9470080", "FKBP5 rs4713916", "FKBP5 rs7748266", "FKBP5 rs9296158", "FKBP5 rs9394309", "FKBP5 rs3800373")
+for (genotype in genotype_cols) {
+ cat("\n--- Testing association between", genotype, "and Sex ---\n")
+   
+tbl <- table(stress_data[[genotype]], stress_data$Sex)
+if (all(dim(tbl) > 1)) {
+    print(chisq.test(tbl))
+  } else {
+    cat("Skipping", genotype, "- not enough variability for chi-square test.\n")
+  }
+}
+
+--- Testing association between FKBP5 rs1360780 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.85573, df = 2, p-value = 0.6519
+
+
+--- Testing association between FKBP5 rs755658 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.0524, df = 2, p-value = 0.5909
+
+
+--- Testing association between FKBP5 rs9470080 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.9934, df = 2, p-value = 0.3691
+
+
+--- Testing association between FKBP5 rs4713916 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.86624, df = 2, p-value = 0.6485
+
+
+--- Testing association between FKBP5 rs7748266 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 2.1831, df = 2, p-value = 0.3357
+
+
+--- Testing association between FKBP5 rs9296158 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.77727, df = 2, p-value = 0.678
+
+
+--- Testing association between FKBP5 rs9394309 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.62618, df = 2, p-value = 0.7312
+
+
+--- Testing association between FKBP5 rs3800373 and Sex ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.6946, df = 2, p-value = 0.4286
+
+Bp type for stressor present
+
+stress_data <- subset(fkbp5_ins_anx, `Stress factor` == 1)
+genotype_cols <- c("FKBP5 rs1360780", "FKBP5 rs755658", "FKBP5 rs9470080", "FKBP5 rs4713916", "FKBP5 rs7748266", "FKBP5 rs9296158", "FKBP5 rs9394309", "FKBP5 rs3800373")
+for (genotype in genotype_cols) {
+ cat("\n--- Testing association between", genotype, "and `BP type` ---\n")
+   
+tbl <- table(stress_data[[genotype]], stress_data$`BP type`)
+if (all(dim(tbl) > 1)) {
+    print(chisq.test(tbl))
+  } else {
+    cat("Skipping", genotype, "- not enough variability for chi-square test.\n")
+  }
+}
+
+
+--- Testing association between FKBP5 rs1360780 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.3962, df = 2, p-value = 0.8203
+
+
+--- Testing association between FKBP5 rs755658 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.2784, df = 2, p-value = 0.5277
+
+
+--- Testing association between FKBP5 rs9470080 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.16127, df = 2, p-value = 0.9225
+
+
+--- Testing association between FKBP5 rs4713916 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.19233, df = 2, p-value = 0.9083
+
+
+--- Testing association between FKBP5 rs7748266 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.74096, df = 2, p-value = 0.6904
+
+
+--- Testing association between FKBP5 rs9296158 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.69305, df = 2, p-value = 0.7071
+
+
+--- Testing association between FKBP5 rs9394309 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 0.89148, df = 2, p-value = 0.6404
+
+
+--- Testing association between FKBP5 rs3800373 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.3345, df = 2, p-value = 0.5131
+
+Bp type for stressor absent
+
+stress_data <- subset(fkbp5_ins_anx, `Stress factor` == 0)
+genotype_cols <- c("FKBP5 rs1360780", "FKBP5 rs755658", "FKBP5 rs9470080", "FKBP5 rs4713916", "FKBP5 rs7748266", "FKBP5 rs9296158", "FKBP5 rs9394309", "FKBP5 rs3800373")
+for (genotype in genotype_cols) {
+ cat("\n--- Testing association between", genotype, "and `BP type` ---\n")
+   
+tbl <- table(stress_data[[genotype]], stress_data$`BP type`)
+if (all(dim(tbl) > 1)) {
+    print(chisq.test(tbl))
+  } else {
+    cat("Skipping", genotype, "- not enough variability for chi-square test.\n")
+  }
+}
+
+--- Testing association between FKBP5 rs1360780 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 9.0582, df = 2, p-value = 0.01079
+
+
+--- Testing association between FKBP5 rs755658 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 1.9344, df = 2, p-value = 0.3801
+
+
+--- Testing association between FKBP5 rs9470080 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 9.8603, df = 2, p-value = 0.007225
+
+
+--- Testing association between FKBP5 rs4713916 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 10.813, df = 2, p-value = 0.004488
+
+
+--- Testing association between FKBP5 rs7748266 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 7.1442, df = 2, p-value = 0.0281
+
+
+--- Testing association between FKBP5 rs9296158 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 9.9006, df = 2, p-value = 0.007081
+
+
+--- Testing association between FKBP5 rs9394309 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 10.181, df = 2, p-value = 0.006155
+
+
+--- Testing association between FKBP5 rs3800373 and `BP type` ---
+
+	Pearson's Chi-squared test
+
+data:  tbl
+X-squared = 6.5594, df = 2, p-value = 0.03764
+
+R Code for Benjamini–Hochberg Correction
+
+Correction for fkbp5 polymorphism x bipolar subtype in those without stressors
+
+raw_p_values <- c(0.011, 0.380, 0.007, 0.004, 0.028, 0.007, 0.006, 0.038)
+bh_corrected_p <- p.adjust(raw_p_values, method = "BH")
+fdr_threshold <- 0.25
+significant <- bh_corrected_p < fdr_threshold
+print(data.frame(
+  Raw_P_Values = raw_p_values,
+  BH_Adjusted_P_Values = bh_corrected_p,
+  Significant = significant
+))
+  Raw_P_Values BH_Adjusted_P_Values Significant
+1        0.011           0.01760000        TRUE
+2        0.380           0.38000000       FALSE
+3        0.007           0.01400000        TRUE
+4        0.004           0.01400000        TRUE
+5        0.028           0.03733333        TRUE
+6        0.007           0.01400000        TRUE
+7        0.006           0.01400000        TRUE
+8        0.038           0.04342857        TRUE
+
+
+Correction for fkbp5 polymorphism x insomnia symptoms in those with stressors
+
+raw_p_values <- c(0.604, 0.028, 0.449, 0.644, 0.694, 0.942, 0.507, 0.673)
+> bh_corrected_p <- p.adjust(raw_p_values, method = "BH")
+> fdr_threshold <- 0.25
+> significant <- bh_corrected_p < fdr_threshold
+> print(data.frame(
+   Raw_P_Values = raw_p_values,
+   BH_Adjusted_P_Values = bh_corrected_p,
+   Significant = significant
+))
+  Raw_P_Values BH_Adjusted_P_Values Significant
+1        0.604            0.7931429       FALSE
+2        0.028            0.2240000        TRUE
+3        0.449            0.7931429       FALSE
+4        0.644            0.7931429       FALSE
+5        0.694            0.7931429       FALSE
+6        0.942            0.9420000       FALSE
+7        0.507            0.7931429       FALSE
+8        0.673            0.7931429       FALSE
+
+Pairwise post hoc test
+
+# Create contingency table
+tbl <- table(stress_data$Insomnia_01, stress_data$`FKBP5 rs755658`)
+
+# Run pairwise proportion test with BH correction
+pairwise_results <- pairwise.prop.test(
+  x = tbl[2, ],                                                           # Number of insomnia cases (value 1)
+  n = colSums(tbl),                                                # Total in each genotype group
+  p.adjust.method = "BH"                                   # Benjamini-Hochberg FDR correction
+)
+
+# View results
+print(pairwise_results)
+
+result:
+Pairwise comparisons using Pairwise comparison of proportions 
+
+data:  tbl[2, ] out of colSums(tbl) 
+
+            CC            CT  
+CT       0.92           -   
+TT       0.21        0.22
+
+# Extract adjusted p-values and compare to 25% FDR threshold
+adjusted_pvals <- pairwise_results$p.value
+
+Result: P value adjustment method: BH
+significant <- adjusted_pvals < 0.25
+print("Significant comparisons at 25% FDR:")
+print(significant)
+
+result: 
+           CC               CT
+CT      FALSE         NA
+TT      TRUE          TRUE
+
+Dot/Jitter plot to show individual data points of those with stressor for rs755658
+
+ggplot(
+  data = subset(fkbp5_ins_anx, `Stress factor` == 1),
+  aes(x = `FKBP5 rs755658`, y = Insomnia_01)
+) +
+  geom_jitter(width = 0.2, height = 0.05, alpha = 0.5) +
+  stat_summary(fun = mean, geom = "point", color = "red", size = 3) +
+  labs(
+    title = "Individual Insomnia Cases by Genotype (Stress Factor = 1)",
+    x = "Genotype",
+    y = "Insomnia (0 = No, 1 = Yes)"
+  ) +
+  theme_minimal()
+ 
+
+Dot/Jitter plot to show individual data points of those without stressor for rs755658
+
+ggplot(
+  data = subset(fkbp5_ins_anx, `Stress factor` == 0),
+  aes(x = `FKBP5 rs755658`, y = Insomnia_01)
+) +
+  geom_jitter(width = 0.2, height = 0.05, alpha = 0.5) +
+  stat_summary(fun = mean, geom = "point", color = "red", size = 3) +
+  labs(
+    title = "Individual Insomnia Cases by Genotype (Stress Factor = 0)",
+    x = "Genotype",
+    y = "Insomnia (0 = No, 1 = Yes)"
+  ) +
+  theme_minimal()
+ 
+
+
+Facet wrapped proportional bar plot for bp type and genotype in those without stressors
+
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(scales)
+
+# Filter for only those without the stressor
+fkbp5_no_stress <- fkbp5_ins_anx %>%
+  filter(`Stress factor` == 0)
+
+# Ensure BP type is a factor
+fkbp5_no_stress$`BP type` <- as.factor(fkbp5_no_stress$`BP type`)
+
+# Pivot longer across all FKBP5 genotype columns
+long_data <- fkbp5_no_stress %>%
+  pivot_longer(
+    cols = starts_with("FKBP5 rs"),
+    names_to = "SNP",
+    values_to = "Genotype"
+  ) %>%
+  filter(!is.na(Genotype), !is.na(`BP type`)) %>%
+  mutate(
+    Genotype = as.factor(Genotype),
+    SNP = as.factor(SNP)
+  )
+
+# Create the plot
+ggplot(long_data, aes(x = Genotype, fill = `BP type`)) +
+  geom_bar(position = "fill", color = "black") +
+  facet_wrap(~ SNP, scales = "free_x") +
+  scale_y_continuous(labels = percent_format()) +
+  labs(
+    title = "Distribution of BP Type Across FKBP5 Genotypes (No Stressor)",
+    x = "Genotype",
+    y = "Proportion of BP Type",
+    fill = "BP Type"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    strip.text = element_text(size = 10, face = "bold")
+  )
+
+
+ 
+
+
+
